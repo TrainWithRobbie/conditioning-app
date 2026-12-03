@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b1d21">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Conditioning">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Conditioning library</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* VOICE: gym floor, blunt and practical, coach talking to athlete
+   IDEA: the energy-system clock printed on a gym wall, 0s to 90 min
+   PICTURE: a big tappable duration strip split alactic / lactic / aerobic that filters the methods
+   COLOUR and TYPE: charcoal band, chalk ground, three system colours (gold, orange, teal); Oswald + Inter
+   LAYOUT: band with title and strip, search, then grouped method cards that open in place */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f2ed,#121417);--card:light-dark(#ffffff,#1b1e22);--ink:light-dark(#16181b,#ecebe6);
+--mute:light-dark(#5d5f63,#a2a3a6);--line:light-dark(#dcd9d1,#2c3036);--band:#1b1d21;--chalk:#efede7;
+--al:light-dark(#b98a00,#ffcc33);--la:light-dark(#d4461a,#ff7a45);--ae:light-dark(#16867d,#4cc3b6);
+--alb:light-dark(#fbf1cf,#3a3114);--lab:light-dark(#fbe3d8,#3d2015);--aeb:light-dark(#d9f0ed,#13312e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Oswald,Impact,sans-serif;font-weight:600;line-height:1.05;margin:0;text-wrap:balance}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.top{background:var(--band);color:var(--chalk);padding-top:max(clamp(24px,4vw,56px),calc(env(safe-area-inset-top) + 16px))}
+main.band{padding-bottom:calc(clamp(24px,4vw,56px) + env(safe-area-inset-bottom))}
+.top h1{font-size:clamp(34px,6vw,52px)}
+.top p{margin:8px 0 22px;color:#bdbbb4;max-width:60ch}
+.wrap{max-width:1000px;margin:0 auto}
+.strip{display:flex;gap:4px;height:clamp(110px,18vw,150px)}
+.seg{flex:var(--w);border:0;border-radius:10px;padding:12px;text-align:left;cursor:pointer;color:#16181b;display:flex;flex-direction:column;justify-content:space-between;font:inherit;transition:transform .15s,opacity .15s}
+.seg b{font:600 clamp(18px,3vw,26px)/1 Oswald,sans-serif}
+.seg span{font-size:13px;font-weight:500}
+.seg[data-s=al]{background:#ffcc33}.seg[data-s=la]{background:#ff7a45}.seg[data-s=ae]{background:#4cc3b6}
+.strip.f .seg:not(.on){opacity:.35}
+.seg:focus-visible,.chip:focus-visible,.mh:focus-visible,.all:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.ticks{display:flex;justify-content:space-between;font-size:13px;color:#9a988f;margin-top:6px}
+.bar{display:flex;gap:10px;align-items:center;margin-top:16px;flex-wrap:wrap}
+.all{background:transparent;color:var(--chalk);border:1px solid #55575c;border-radius:999px;padding:0 16px;height:44px;font:500 14px Inter,sans-serif;cursor:pointer}
+.all.on{background:var(--chalk);color:#16181b}
+input[type=search]{flex:1;min-width:180px;height:44px;border-radius:10px;border:1px solid #44474c;background:#26292e;color:var(--chalk);font:16px Inter,sans-serif;padding:0 14px}
+.grp{margin-top:28px}
+.grp h2{font-size:28px;display:flex;align-items:baseline;gap:10px}
+.grp h2 small{font:500 14px Inter,sans-serif;color:var(--mute)}
+.grp>p{color:var(--mute);margin:6px 0 14px;max-width:65ch}
+.m{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:10px;overflow:hidden}
+.mh{all:unset;box-sizing:border-box;display:grid;grid-template-columns:8px minmax(0,1fr) auto;gap:14px;align-items:center;width:100%;padding:14px 16px 14px 0;cursor:pointer;min-height:64px}
+.mh .dot{height:100%;min-height:40px;border-radius:0 4px 4px 0}
+.mh h3{font-size:21px;font-weight:500}
+.mh .t{color:var(--mute);font-size:14px;margin-top:3px}
+.mh i{font-style:normal;font-size:22px;color:var(--mute);transition:transform .2s}
+.m.open .mh i{transform:rotate(45deg)}
+.body{padding:0 16px 18px 22px;display:none}
+.m.open .body{display:block}
+.k{font:600 13px Inter,sans-serif;color:var(--mute);margin:16px 0 6px}
+.body p{margin:0;max-width:68ch}
+ol{margin:0;padding-left:20px}ol li{margin-bottom:5px}
+.dose{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.dose div{border-radius:8px;padding:8px 10px;background:var(--x)}
+.dose b{display:block;font-size:12px;font-weight:500;color:var(--mute)}
+.dose span{font-weight:600;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:0 14px;min-height:40px;font:500 14px Inter,sans-serif;cursor:pointer}
+.chip.on{background:var(--c);color:#16181b;border-color:var(--c)}
+.cue{margin-top:8px;padding:10px 12px;border-left:4px solid var(--c);background:var(--x);border-radius:0 8px 8px 0}
+.cue b{display:block}
+.sm{margin-top:14px;padding:10px 12px;border:1px dashed var(--line);border-radius:8px;font-size:15px}
+.empty{color:var(--mute);padding:30px 0}
+.src{font-size:13px;color:var(--mute);margin-top:30px}
+.sports{margin-top:14px}
+.sports .lbl{font:600 13px Inter,sans-serif;color:#9a988f;margin-bottom:6px;text-transform:uppercase;letter-spacing:.08em}
+.srow{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.srow::-webkit-scrollbar{display:none}
+.sp{flex:0 0 auto;background:transparent;color:var(--chalk);border:1px solid #55575c;border-radius:999px;padding:0 14px;height:40px;font:500 14px Inter,sans-serif;cursor:pointer}
+.sp.on{background:var(--chalk);color:#16181b;border-color:var(--chalk)}
+.sp:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.spanel{margin-top:24px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.spanel h2{font-size:28px}
+.spanel .play{color:var(--mute);margin:4px 0 14px}
+.need{display:grid;gap:8px}
+.need div{display:grid;grid-template-columns:90px minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+.need .tr{height:10px;border-radius:99px;background:var(--line);overflow:hidden}
+.need .fl{height:100%;border-radius:99px}
+.need em{font-style:normal;font-weight:600;font-size:13px;min-width:74px;text-align:right}
+.spanel .k{margin-top:14px}
+.spanel .clr{margin-top:14px;background:none;border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:0 14px;height:40px;font:500 14px Inter,sans-serif;cursor:pointer}
+.used{margin-top:12px;font-size:14px;color:var(--mute)}
+.used b{color:var(--ink);font-weight:600}
+@media(max-width:600px){.dose{grid-template-columns:repeat(2,minmax(0,1fr))}.seg span{font-size:12px}.mh h3{font-size:19px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+<h1>Conditioning library</h1>
+<p>18 methods across the three energy systems. Pick your sport to see which systems it uses most, or tap a system to filter. Then tap a method for the why, how to do it, and which exercises to use.</p>
+<div class="strip" id="strip">
+<button class="seg" data-s="al" style="--w:24"><b>Alactic</b><span id="n-al"></span></button>
+<button class="seg" data-s="la" style="--w:33"><b>Lactic</b><span id="n-la"></span></button>
+<button class="seg" data-s="ae" style="--w:43"><b>Aerobic</b><span id="n-ae"></span></button>
+</div>
+<div class="ticks"><span>0s</span><span>~15s</span><span>~2 min</span><span>90 min</span></div>
+<div class="sports"><div class="lbl">Train for your sport</div><div class="srow" id="srow"></div></div>
+<div class="bar"><button class="all on" id="all">All methods</button><input type="search" id="q" placeholder="Search a method or exercise, like sled" aria-label="Search methods and exercises"></div>
+</div></header>
+<main class="band"><div class="wrap" id="list"></div>
+<p class="wrap src">Methods and numbers follow Joel Jamieson's <em>Ultimate MMA Conditioning</em>. The exercise picks and strongman notes are adapted for strongman.</p></main>
+<script>
+{
+const SYS={
+al:{n:"Alactic",d:"0 to ~15 seconds. Pure explosive power: pickups, short heavy carries, max lifts. Full recovery between reps.",c:"var(--al)",x:"var(--alb)"},
+la:{n:"Lactic",d:"~15 seconds to 2 minutes. High output you can't hold forever: keg runs, medleys, max-rep events. This is where you gas.",c:"var(--la)",x:"var(--lab)"},
+ae:{n:"Aerobic",d:"2 minutes and up. The base that fuels everything and refills the other two systems between reps, implements and events.",c:"var(--ae)",x:"var(--aeb)"}};
+const LV={3:"Primary",2:"Secondary",1:"Support"};
+const SP=[
+{id:"football",n:"Football",play:"Plays last about 4 to 7 seconds with 25 to 40 seconds between them, over and over for a whole game.",s:{al:3,ae:2,la:1},why:"Every snap is an all-out burst, so alactic power wins plays. The aerobic system is what refills you between snaps so the 4th quarter looks like the 1st.",m:["alactic-power","alactic-capacity","max-effort","hri","explosive-repeat","cardiac-output"]},
+{id:"basketball",n:"Basketball",play:"Constant movement with repeated sprints, jumps and cuts, and few real breaks.",s:{ae:3,al:3,la:2},why:"You need explosive bursts and a big aerobic engine to repeat them. Long stretches of full-court play push you into the lactic system.",m:["alactic-capacity","explosive-repeat","lactic-explosive-repeat","threshold","cardiac-output","aerobic-plyo"]},
+{id:"soccer",n:"Soccer",play:"90 minutes of mostly running, broken up by sprints, cuts and duels.",s:{ae:3,al:2,la:2},why:"The aerobic system carries the whole game. Sprint ability decides the big moments, and repeated runs bring in the lactic system.",m:["cardiac-output","threshold","cardiac-power","explosive-repeat","alactic-capacity"]},
+{id:"baseball",n:"Baseball / Softball",play:"Short, max-effort actions (swing, throw, sprint) with long breaks between.",s:{al:3,ae:1,la:1},why:"Almost everything is a 1 to 6 second explosive effort. A basic aerobic base helps recovery across long games and doubleheaders.",m:["alactic-power","max-effort","complex","cardiac-output"]},
+{id:"volleyball",n:"Volleyball",play:"Rallies of about 5 to 10 seconds full of jumps, with short breaks between points.",s:{al:3,ae:2,la:1},why:"Jumping and reacting are alactic. The aerobic system recovers you between rallies and across five sets.",m:["alactic-power","alactic-capacity","explosive-repeat","aerobic-plyo","cardiac-output"]},
+{id:"wrestling",n:"Wrestling",play:"Periods of 2 minutes (high school) of nonstop effort, with very little rest.",s:{la:3,ae:2,al:2},why:"Nonstop hand fighting and scrambles live in the lactic system. A strong aerobic base keeps you from breaking in the 3rd period.",m:["lactic-power","lactic-capacity","circuits","static-dynamics","threshold","cardiac-power"]},
+{id:"hockey",n:"Hockey",play:"Shifts of about 40 to 60 seconds at high speed, then a few minutes on the bench.",s:{la:3,al:2,ae:2},why:"A full shift is a lactic effort full of explosive strides. The aerobic system recovers you on the bench between shifts.",m:["lactic-power","lactic-explosive-repeat","alactic-capacity","cardiac-power","cardiac-output"]},
+{id:"lacrosse",n:"Lacrosse",play:"Long stretches of running with repeated sprints, dodges and contact.",s:{ae:3,al:2,la:2},why:"Like soccer with more contact: a big aerobic base, explosive speed, and the ability to repeat it.",m:["cardiac-output","threshold","explosive-repeat","alactic-capacity","lactic-explosive-repeat"]},
+{id:"tennis",n:"Tennis",play:"Points of about 5 to 10 seconds, with 20 to 25 seconds between them, for 1 to 3 hours.",s:{al:3,ae:3,la:1},why:"Each point is explosive, but matches are long, so the aerobic system has to recover you over and over.",m:["alactic-capacity","explosive-repeat","cardiac-output","threshold"]},
+{id:"sprints",n:"Track: 100 / 200m",play:"One all-out effort of about 10 to 25 seconds.",s:{al:3,la:2,ae:1},why:"The 100 is almost pure alactic. The 200 starts to lean on the lactic system at the end.",m:["alactic-power","alactic-capacity","max-effort","complex"]},
+{id:"400",n:"Track: 400 / 800m",play:"One all-out effort of about 45 seconds to 2 minutes.",s:{la:3,ae:2,al:2},why:"The textbook lactic event. The 800 leans more on the aerobic system.",m:["lactic-power","lactic-capacity","cardiac-power","threshold","alactic-capacity"]},
+{id:"distance",n:"Distance / XC",play:"Continuous running from about 5 minutes to over an hour.",s:{ae:3,la:2,al:1},why:"Almost all aerobic. Threshold decides your race pace, and the lactic system covers surges and the finishing kick.",m:["cardiac-output","threshold","cardiac-power","hict","tempo"]},
+{id:"combat",n:"MMA / Boxing",play:"Rounds of 2 to 5 minutes mixing explosive strikes and grappling, with 1 minute rest.",s:{ae:3,la:3,al:2},why:"Every system matters. The aerobic base carries the rounds, and the lactic system covers the scrambles and flurries.",m:["cardiac-output","threshold","lactic-power","circuits","alactic-capacity","hri"]},
+{id:"strongman",n:"Strongman",play:"Events of about 30 to 90 seconds at very high output, with long breaks between events.",s:{la:3,al:3,ae:2},why:"Heavy pickups are alactic, and medleys and loads for time are lactic. The aerobic base recovers you between events.",m:["max-effort","alactic-capacity","lactic-power","circuits","hri","cardiac-output"]}
+];
+const M=[
+{id:"alactic-power",s:"al",n:"Alactic power intervals",t:"Max rate of explosive energy",
+why:"Raises how fast your fastest energy system can make fuel and turn it into force. It only improves if every rep is truly 100%, so rest is long on purpose. This is not conditioning; fatigue ruins it.",
+how:["Pick one explosive movement and go 100% for 7 to 10 seconds, max acceleration the whole time","Active rest 2 to 5 minutes (shadow box, jump rope, walk) until HR is 120 or lower","Do 5 to 6 reps, then rest 8 to 15 minutes","2 series per workout, 10 to 12 reps total","Stop the set the moment speed drops"],
+dose:["7–10s","2–5 min","2×5–6","1–3x/wk"],
+ex:[["Sled sprint","Light to moderate load, 15 to 20 m, drive hard off the start"],["Jump squats","Bodyweight or light trap bar, reset fully each rep"],["Short sprints","10 to 30 m from a 3-point or standing start"],["Bounding","Big horizontal bounds on turf, 4 to 6 contacts"],["Med ball throws","Heavy scoop toss or chest pass into a wall, max intent"],["Explosive push-ups","Hands leave the floor, reset between reps"]],
+sm:"Good for the start of a moving event: the first steps of a yoke or frame carry, the first keg off the ground."},
+{id:"alactic-capacity",s:"al",n:"Alactic capacity intervals",t:"Hold explosive power longer",
+why:"Stretches how long the alactic system can keep putting out max power by increasing stored phosphocreatine. It also trains fast aerobic recovery between bursts. Expect to slow down by the end of each set; that's the point.",
+how:["Work 10 to 15 seconds as hard and fast as you can","Rest 20 to 90 seconds between reps (move lightly during rest)","10 to 12 reps per series","8 to 10 minutes active rest, then switch exercise","2 to 3 series per workout"],
+dose:["10–15s","20–90s","2–3×10–12","1–3x/wk"],
+ex:[["Log or football bar clean + press","One rep per interval, re-clean every rep, 75 to 85%"],["Ascending deadlift singles","70% to 90%, a new pull every 30 to 45 s"],["Sled sprint","20 m runs, walk back as the rest"],["Jump squats","5 to 6 fast reps per interval"],["Air bike sprint","Max effort, then easy spin as the rest"]],
+sm:"This is the log-for-reps and lever-deadlift-ladder method. Each rep is near max, with short resets."},
+{id:"max-effort",s:"al",n:"Max effort strength",t:"Max muscle recruitment",
+why:"Heavy lifting raises force output against heavy resistance and drives a strong hormonal response. It matters most when something heavy is pushing back on you, which is every strongman event.",
+how:["Use big compound lifts only","2 to 5 sets of 1 to 5 reps","Rest 2 to 5 minutes between sets","8 to 10 minutes between exercises, 2 to 3 exercises","Keep the volume in check when conditioning work is also high"],
+dose:["1–5 reps","2–5 min","2–5 sets","1–2x/wk"],
+ex:[["Deadlift","Conventional, push the floor away, hips stay down"],["Camber bar squat","Same in-between bar position as your back squat"],["Log / OH press","Football bar until you can get on a real log"],["Bench","Neutral grip or Duffalo bar"],["Barbell rows / pull-ups","Heavy upper back for carries and the log clean"]],
+sm:"Your main lifts already cover this. Do it before any conditioning, never after."},
+{id:"strength-aerobic",s:"al",n:"Strength-aerobic method",t:"Fast and slow twitch strength",
+why:"Pairs heavy sets with tempo sets on the same lift, so both fiber types get stronger at aerobic heart rates. It builds strength that holds up across repeated efforts. A good pick when you have little time outside main training.",
+how:["3 to 4 heavy sets of 3 to 5, resting 2 to 5 minutes","Straight into the same lift with the tempo method: 3 to 4 sets of 8 to 10 at under 50% 1RM","Rest 40 seconds between tempo sets","8 to 10 minutes active rest between exercises, 2 to 3 exercises","Space sessions 3 days apart; 3 weeks on, 1 week off"],
+dose:["3–5 + 8–10","2–5 min / 40s","2–3 lifts","1–2x/wk"],
+ex:[["Squat","Heavy 3s, then 2s down 2s up with no lockout"],["Deadlift / RDL","Heavy pulls, then tempo RDLs"],["Bench press","Heavy, then tempo with constant tension"],["Pull-ups / pulldowns","Weighted, then slow tempo reps"]],
+sm:"Works well in the general phase, Jan 22 to late Feb, on a day without heavy deadlifts."},
+{id:"complex",s:"al",n:"Complex method",t:"Heavy primes explosive",
+why:"A heavy set fires up the nervous system so the light, explosive set after it recruits more fast-twitch muscle. One of the strongest power stimuli there is, and one of the most taxing. Advanced lifters only.",
+how:["2 to 3 sets of 2 to 3 reps at 90 to 95%","Then 3 sets of 6 to 8 reps (7 to 10 s) of a light, explosive move; about 20 to 30% 1RM if it's the same lift","Rest 3 to 4 minutes between sets, 8 to 10 between exercises","No more than 2 to 3 series per workout","Run it 2 to 3 weeks, then take a rest week"],
+dose:["2–3 + 6–8","3–4 min","2–3 series","1–2x/wk"],
+ex:[["Deadlift → speed pulls","Heavy doubles, then 20 to 30% pulls as fast as possible"],["Squat → box jumps","Heavy, then max-height jumps"],["Log press → push press","Heavy press, then light explosive push presses"],["Bench → med ball chest throw","Heavy, then max throws into a wall"]],
+sm:"Use this in place of the deadlift ladder if the lever deadlift turns out to be for a max."},
+{id:"lactic-power",s:"la",n:"Lactic power intervals",t:"Faster lactic energy",
+why:"Increases the enzymes that break down glucose for energy, so you can put out more power in 20 to 40 second efforts. That's keg runs and the hardest part of a medley.",
+how:["20 to 40 seconds at max intensity and speed","Rest 1 to 3 minutes; HR back down to 110 to 130","3 reps = 1 series","8 to 15 minutes active rest between series, and don't cut it short","2 to 4 series; general exercises far from the meet, event-like ones close to it"],
+dose:["20–40s","1–3 min","2–4×3","1–2x/wk"],
+ex:[["Heavy sled push","20 to 30 m, low hips, short fast steps"],["Sled drag sprint","Forward drag with straps, lean in and drive"],["Sandbag / keg loads","4 to 5 loads to a platform, as fast as possible"],["Trap bar marches","Fast steps for time, like a farmers run"],["Air bike","30 s all-out, arms and legs"],["Hill sprints","20 to 30 s up a moderate hill"]],
+sm:"Your keg-load method. Start with general exercises in January and move to loads in March."},
+{id:"lactic-capacity",s:"la",n:"Lactic capacity intervals",t:"Buffer the burn longer",
+why:"Teaches the body to buffer the byproducts that shut you down, so you can keep pushing lactic energy for longer. It costs some aerobic fitness, so use it in short blocks.",
+how:["90 to 120 seconds per rep, working to near complete fatigue","Rest only 1 to 2 minutes between reps","3 reps = 1 series, 2 to 4 series","4 to 6 minutes active rest between series"],
+dose:["90–120s","1–2 min","2–4×3","1–2x/wk"],
+ex:[["Long sled drag","Moderate load, keep moving for the full 90 s"],["Air bike","Hard sustained pace, not a sprint"],["Carry combos","Farmers → sandbag carry → zercher, nonstop"],["Rower","500 m at hard effort"]],
+sm:"Keep it short. Your longest event is the Death Medley, so 2 to 3 weeks of this in March is plenty."},
+{id:"circuits",s:"la",n:"Circuit training",t:"Lactic power or capacity, many muscles",
+why:"Explosive moves with big muscle groups turn energy over fast and build lactic power or capacity across the whole body in little time. The work-to-rest setup decides which one you get.",
+how:["Use big, explosive exercises; no slow grinding","Power: each exercise 20 to 30 s, 60 to 90 s total, rest 1 to 3 min, 2 to 4 rounds, then 8 to 10 min before the next circuit","Capacity: each exercise 30 to 60 s, 1 to 2 min total, rest 60 to 90 s or less, 6 to 8 min between circuits","Far from the meet: lifts and sprints. Close to it: event implements"],
+dose:["60s–2 min","1–3 min","2–4 rounds","2–3x/wk"],
+ex:[["Tire flips","Chest into the tire, drive with hips, fast resets"],["Sled drag","Forward or backward, heavy enough to push hard"],["KB jump squats","Light bell at the chest, fast reps"],["Heavy med ball throws","Over the shoulder or slams"],["Explosive pull-ups","Pull as fast and high as you can"],["Camber bar march → zercher carry → farmers → sandbag","Your Death Medley practice"]],
+sm:"Medley circuits are this method. Run them in March with real implements when you can."},
+{id:"lactic-explosive-repeat",s:"la",n:"Lactic explosive repeat",t:"Repeat explosiveness under fatigue",
+why:"Keeps you explosive rep after rep while lactic fatigue builds by increasing lactic enzymes and buffering together. Each week the work gets longer and the rest gets shorter.",
+how:["1 to 3 series of 6 to 10 sets per exercise, 1 to 3 exercises","Week 1: 12 to 15 s work, 30 s rest","Week 2: 15 to 20 s work, 20 s rest","Week 3: 20 to 30 s work, 15 s rest","Week 4: 30 to 40 s work, 10 s rest","6 to 10 minutes active rest between series"],
+dose:["12–40s","30→10s","6–10 sets","1–2x/wk"],
+ex:[["Light deadlifts","60 to 65%, fast reps for the work time; preps max-rep pulls"],["KB or bar squat jumps","Light load, stay springy"],["Barbell split squat jumps","Switch legs in the air, soft landing"],["Explosive push-ups","Hands leave the floor every rep"],["Speed bench","Light bar, fast presses"]],
+sm:"Use this if a max-rep deadlift event shows up. Run it after the main pull."},
+{id:"static-dynamics",s:"la",n:"Static dynamics",t:"Tolerate the burn",
+why:"Constant tension with long holds in the stretched position builds tolerance to the acid, phosphate and pH changes that cause lactic fatigue. Only the muscles you train adapt, so use several exercises. It's miserable when done right.",
+how:["Do 2 reps at a moderate speed","Hold the stretched (bottom) position for 10 seconds, tension on","Repeat 2 reps and a 10 s hold for the whole set","Sets of 3 to 5 minutes to start, building to 10","When you can go 10 minutes, add weight; start very light"],
+dose:["3–10 min","As needed","1–2 sets","1–2x/wk"],
+ex:[["DB squat","Hold at the bottom, chest up"],["Stiff leg deadlift","Hold in the stretch just below the knee"],["DB bench press","Hold at the chest"],["DB shoulder press","Hold at the shoulders; 20 to 30 lb to start"],["Lat pulldown","Hold at full stretch, arms long"]],
+sm:"Good for grip and upper back endurance on carries. Use it as an accessory, not a main method."},
+{id:"cardiac-output",s:"ae",n:"Cardiac output",t:"Bigger heart, more blood per beat",
+why:"Long steady work stretches the heart's left ventricle so each beat pumps more blood. You get a lower resting HR, lower HR under load, and faster recovery between sets and events. Short intervals can't replace it because HR runs too high for this effect.",
+how:["Pick low-resistance work you can hold at a steady pace","Keep HR in the 120 to 150 range the whole time (lower end if mid-30s or older)","Pace should be conversational; you can talk in full sentences","30 to 90 minutes; start at 30 to 45","Rotate exercises so no single joint takes all the volume"],
+dose:["30–90 min","None","1 session","1–3x/wk"],
+ex:[["Incline treadmill walk","10 to 15% grade, about 3 mph, no holding the rails"],["Light sled drag","Walking pace, forward and backward, light enough to talk"],["Air bike","Easy and steady, arms and legs"],["Rower","Long smooth strokes, low stroke rate"],["Ruck walk","20 to 40 lb vest or pack, outside"],["Jump rope / shadow boxing","In 5 to 10 minute blocks"]],
+sm:"The base of the whole plan. Twice a week on your off days now, then 1 to 2 times all the way to the meet."},
+{id:"cardiac-power",s:"ae",n:"Cardiac power intervals",t:"Stronger heart at high HR",
+why:"Once the heart is bigger, these make it a stronger pump at high heart rates, with more mitochondria, so oxygen delivery keeps up during hard efforts. Build on a cardiac output base first.",
+how:["Max-intensity efforts of 60 to 120 seconds","Push HR as high as it goes on every rep","Rest 2 to 5 minutes, or until HR is back down to 120 to 130","4 to 12 reps per session"],
+dose:["60–120s","2–5 min","4–12 reps","1–2x/wk"],
+ex:[["Air bike","Seated, steady max effort"],["Sled push","Moderate load, keep it moving the whole rep"],["Treadmill or hill run","Hard, steady pace"],["Rower","400 to 500 m"],["Battle ropes","Alternating waves, full effort"]],
+sm:"Optional for strongman. Use it if medleys still leave you gassed after the base phase."},
+{id:"tempo",s:"ae",n:"Tempo method",t:"Grow slow-twitch fibers",
+why:"Constant tension squeezes off blood flow in the muscle, and the local lack of oxygen grows slow-twitch fibers. Bigger slow-twitch fibers burn lactate as fuel and help you hold power longer.",
+how:["2 seconds down, 2 seconds up, no pause at the top or bottom","Breathe the whole time; don't hold your breath","Light enough to finish every rep under tension","3 to 5 sets of 8 to 10 per exercise, 30 to 40 s between sets","6 to 8 minutes active rest between exercises, 3 to 4 exercises","2 to 3 weeks on, 1 week off"],
+dose:["8–10 reps","30–40s","3–5 sets","1x/wk"],
+ex:[["Squat","Stop just short of lockout"],["Bench press","No pause on the chest"],["Deadlift / RDL","Don't let the plates rest on the floor"],["Pull-ups / pulldowns","Slow both ways"],["Bent-over rows","Constant tension, no jerking"]],
+sm:"Your AMRAP back-offs already do some of this, so it's optional for now."},
+{id:"hict",s:"ae",n:"HICT",t:"Aerobic endurance of fast-twitch fibers",
+why:"Heavy resistance recruits fast-twitch fibers, and the slow speed keeps you under threshold, so you can work for 10 to 20 minutes instead of seconds. Your fast-twitch fibers learn to run on oxygen and last longer.",
+how:["Set resistance as high as you can and still keep moving","20 to 30 rpm on a bike, or slow steady steps","HR stays in the 150s to low 160s","Start with 10 to 20 minutes","Build to 2 to 3 sets of 20 minutes with 5 to 10 minutes easy in between","10 to 15 minutes after a hard session also helps recovery"],
+dose:["10–20 min","5–10 min","1–3 sets","1–2x/wk"],
+ex:[["Spin bike","Max resistance, 20 to 30 rpm, stay seated"],["Versaclimber","High resistance, slow full strokes"],["Box step-ups","Knee-height box, slow and alternating"],["Walking lunges uphill","Long, steep hill, steady pace"],["Bike up a steep hill","Big gear, slow cadence"]],
+sm:"Once a week after squat day during the base phase. Never on deadlift day."},
+{id:"threshold",s:"ae",n:"Threshold training",t:"Raise your anaerobic threshold",
+why:"Your threshold is the most power your aerobic system can hold. Training right at it adds aerobic enzymes, so more of your work runs aerobically before you tip into the lactic system and gas.",
+how:["Find your number: 3 x 5 minute hard rounds wearing an HR monitor, with 60 s breaks","Average your HR across the three rounds, leaving out the breaks","Train within plus or minus 5 bpm of that number","3 to 10 minute reps, keeping HR in range the whole rep","Take 5 to 10 bpm off the target for seated or lying exercises like the bike or rower"],
+dose:["3–10 min","1–5 min","2–5 reps","1–2x/wk"],
+ex:[["Moderate implement circuit","Sandbag carry, sled, KB swings, steady pace"],["Running","Steady hard pace on a track or trail"],["Air bike / rower","Remember to lower the HR target"],["Sled drag","Moderate load, continuous"]],
+sm:"For the 3 x 5 test, use a moderate implement circuit."},
+{id:"hri",s:"ae",n:"High resistance intervals",t:"Oxygen for your biggest fibers",
+why:"Short and heavy recruits your highest-threshold fibers while oxygen supply keeps up. They add mitochondria and hold high power for longer.",
+how:["10 to 12 seconds at max intensity against heavy resistance","Walk back or rest until HR is 130 to 140","15 to 20 reps per session","Keep HR under your threshold across the session"],
+dose:["10–12s","HR 130–140","15–20 reps","1–2x/wk"],
+ex:[["Steep hill sprints","The steeper and softer the better"],["Heavy sled drag","Loaded way up, short powerful drags"],["Heavy sled push","Low hips, drive hard for 10 s"],["Spin / air bike","Max resistance, all-out 10 s"],["Camber bar or trap bar march","Heavy, about 10 s of fast steps"]],
+sm:"A great fit for strongman: heavy, short, and it builds recovery between heavy reps."},
+{id:"aerobic-plyo",s:"ae",n:"Aerobic plyometrics",t:"Explosive endurance",
+why:"Low-intensity rebound jumps use the stretch reflex to recruit fast-twitch fibers over long sets, which builds explosive endurance. You need decent max strength and clean technique first.",
+how:["Lower body: 8 to 10 short, quick rebound jumps, rest 10 to 15 s, repeat","Upper body: 8 to 10 explosive push-ups, rest 20 to 30 s, repeat","Keep it moderate; stay springy, not max height","5 to 10 minute sets, 1 to 3 sets per exercise","Use turf or mats to protect your joints"],
+dose:["8–10 reps","10–30s","5–10 min sets","1–2x/wk"],
+ex:[["Double leg bounds","Short quick contacts, stay on the balls of your feet"],["Pogo hops","Ankle-driven, quick off the ground"],["Explosive push-ups","Hands leave the floor"],["Med ball rebounds","Lying down, partner drops the ball, catch and throw it back up"]],
+sm:"Low priority at your bodyweight. Skip it unless your joints feel great."},
+{id:"explosive-repeat",s:"ae",n:"Explosive repeat (aerobic)",t:"Recover between bursts",
+why:"Short explosive efforts with shrinking rest train fast-twitch fibers to recover quickly between bursts by improving how slow-twitch fibers clear lactate. The plan has to run over several weeks.",
+how:["1 to 2 series of 6 to 10 sets per exercise, 1 to 3 exercises","Week 1: 8 to 10 s work, 60 s rest","Week 2: 10 to 12 s work, 40 s rest","Week 3: 12 to 14 s work, 30 s rest","8 to 10 minutes active rest between series"],
+dose:["8–14s","60→30s","6–10 sets","1–2x/wk"],
+ex:[["KB or bar squat jumps","Light load, max speed"],["Barbell split squat jumps","Switch legs in the air"],["Explosive push-ups / speed bench","Fast reps the whole work time"],["Sled sprint","Short bursts, walk back as the rest"]],
+sm:"Can stand in for the lactic version if you want gentler deadlift-repeat prep."}
+];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const list=document.getElementById('list'),strip=document.getElementById('strip'),q=document.getElementById('q'),allB=document.getElementById('all');
+let filt=null,openId=null,chip={},sport=null;
+const srow=document.getElementById('srow');
+try{sport=localStorage.getItem('cl-sport')||null}catch(e){}
+if(sport&&!SP.find(x=>x.id===sport))sport=null;
+srow.innerHTML=SP.map(x=>`<button class="sp" data-sp="${x.id}">${esc(x.n)}</button>`).join('');
+try{filt=localStorage.getItem('cl-filt')||null}catch(e){}
+['al','la','ae'].forEach(s=>document.getElementById('n-'+s).textContent=M.filter(m=>m.s===s).length+' methods · '+(s==='al'?'0–15s':s==='la'?'15s–2 min':'2 min+'));
+function card(m){
+  const S=SYS[m.s],o=openId===m.id,ci=chip[m.id];
+  return `<article class="m${o?' open':''}" id="${m.id}" style="--c:${S.c};--x:${S.x}">
+<button class="mh" aria-expanded="${o}" data-id="${m.id}"><span class="dot" style="background:${S.c}"></span><span><h3>${esc(m.n)}</h3><div class="t">${esc(m.t)}</div></span><i aria-hidden="true">+</i></button>
+<div class="body">
+<div class="k">Why it matters</div><p>${esc(m.why)}</p>
+<div class="k">Dose</div><div class="dose">${["Work","Rest","Volume","Frequency"].map((l,i)=>`<div><b>${l}</b><span>${esc(m.dose[i])}</span></div>`).join('')}</div>
+<div class="k">How to do it</div><ol>${m.how.map(h=>`<li>${esc(h)}</li>`).join('')}</ol>
+<div class="k">Exercises: tap one for the cue</div><div class="chips">${m.ex.map((e,i)=>`<button class="chip${ci===i?' on':''}" data-id="${m.id}" data-i="${i}" aria-pressed="${ci===i}">${esc(e[0])}</button>`).join('')}</div>
+${ci!=null?`<div class="cue"><b>${esc(m.ex[ci][0])}</b>${esc(m.ex[ci][1])}</div>`:''}
+${(()=>{const u=SP.filter(x=>x.m.includes(m.id)).map(x=>x.n);return u.length?`<div class="used"><b>Good for:</b> ${esc(u.join(', '))}</div>`:''})()}
+<div class="sm"><b>For strongman:</b> ${esc(m.sm)}</div>
+</div></article>`;
+}
+function render(){
+  const term=q.value.trim().toLowerCase();
+  strip.classList.toggle('f',!!filt);
+  strip.querySelectorAll('.seg').forEach(b=>{b.classList.toggle('on',b.dataset.s===filt);b.setAttribute('aria-pressed',b.dataset.s===filt)});
+  allB.classList.toggle('on',!filt);
+  srow.querySelectorAll('.sp').forEach(b=>{b.classList.toggle('on',b.dataset.sp===sport);b.setAttribute('aria-pressed',b.dataset.sp===sport)});
+  const SPO=SP.find(x=>x.id===sport);
+  let html='';
+  if(SPO){
+    const order=['al','la','ae'].sort((a,b)=>SPO.s[b]-SPO.s[a]);
+    html+=`<section class="spanel"><h2>${esc(SPO.n)}</h2><p class="play">${esc(SPO.play)}</p>
+<div class="need">${order.map(k=>`<div><span>${SYS[k].n}</span><span class="tr"><span class="fl" style="display:block;width:${SPO.s[k]*33.3}%;background:${SYS[k].c}"></span></span><em style="color:${SYS[k].c}">${LV[SPO.s[k]]}</em></div>`).join('')}</div>
+<div class="k">Why</div><p>${esc(SPO.why)}</p>
+<div class="k">Best methods for ${esc(SPO.n)} are shown below.</div>
+<button class="clr" id="clrSport">Show all methods</button></section>`;
+  }
+  ['al','la','ae'].filter(s=>!filt||s===filt).forEach(s=>{
+    const ms=M.filter(m=>m.s===s&&(!SPO||SPO.m.includes(m.id))&&(!term||(m.n+' '+m.t+' '+m.ex.map(e=>e[0]+' '+e[1]).join(' ')).toLowerCase().includes(term)));
+    if(!ms.length)return;
+    html+=`<section class="grp"><h2 style="color:${SYS[s].c}">${SYS[s].n} <small>${ms.length} method${ms.length>1?'s':''}</small></h2><p>${esc(SYS[s].d)}</p>${ms.map(card).join('')}</section>`;
+  });
+  list.innerHTML=html.includes('class="grp"')?html:html+`<p class="empty">Nothing matches "${esc(q.value)}". Try sled, bike, carry or deadlift.</p>`;
+}
+strip.addEventListener('click',e=>{const b=e.target.closest('.seg');if(!b)return;filt=filt===b.dataset.s?null:b.dataset.s;try{localStorage.setItem('cl-filt',filt||'')}catch(x){}render()});
+allB.addEventListener('click',()=>{filt=null;try{localStorage.setItem('cl-filt','')}catch(x){}render()});
+q.addEventListener('input',render);
+srow.addEventListener('click',e=>{const b=e.target.closest('.sp');if(!b)return;sport=sport===b.dataset.sp?null:b.dataset.sp;filt=null;try{localStorage.setItem('cl-sport',sport||'');localStorage.setItem('cl-filt','')}catch(x){}render()});
+list.addEventListener('click',e=>{
+  if(e.target.id==='clrSport'){sport=null;try{localStorage.setItem('cl-sport','')}catch(x){}render();return}
+  const h=e.target.closest('.mh'),c=e.target.closest('.chip');
+  if(h){const id=h.dataset.id;openId=openId===id?null:id;try{history.replaceState(null,'',openId?'#'+openId:location.pathname)}catch(x){}render();if(openId){const el=document.getElementById(openId);el&&el.querySelector('.mh').focus()}}
+  else if(c){const id=c.dataset.id,i=+c.dataset.i;chip[id]=chip[id]===i?null:i;render();const nb=document.querySelector(`.chip[data-id="${id}"][data-i="${i}"]`);nb&&nb.focus()}
+});
+function fromHash(){const h=location.hash.slice(1);const m=M.find(x=>x.id===h);if(m){openId=m.id;if(filt&&filt!==m.s)filt=null;render();document.getElementById(m.id)?.scrollIntoView({block:'start'})}}
+window.addEventListener('hashchange',fromHash);
+render();fromHash();
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+}
+</script>
+</body>
+</html>
